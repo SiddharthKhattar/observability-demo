@@ -4,6 +4,15 @@ A cloud-native observability and distributed tracing platform built to monitor m
 
 It includes an event-driven AI incident analyzer that acts as an automated SRE, intercepting Grafana webhooks during simulated production outages to provide real-time, plain-English root cause analysis.
 
+## 🧠 AI Integration (The "SRE Brain")
+To reduce incident triage time without incurring the massive cost and latency of streaming 150GB+ of daily logs directly to an LLM, this platform utilizes an **event-driven Retrieval-Augmented Generation (RAG) architecture**:
+
+1. **Detection:** Grafana monitors Prometheus metrics and triggers an Alertmanager webhook when failure thresholds (e.g., HTTP 500 spikes) are breached.
+2. **Interception:** A lightweight Node.js intermediary service catches the webhook payload.
+3. **Context Retrieval:** The Node.js service dynamically queries the Loki API, retrieving the exact error logs and stack traces associated with the failing service and W3C Trace ID.
+4. **AI Inference:** The exact telemetry context is packaged into a strict prompt and sent to the LLM (Azure OpenAI), forcing the AI to ground its Root Cause Analysis (RCA) purely in the provided logs, preventing hallucinations.
+5. **Resolution:** Engineers receive a plain-English mitigation strategy instantly, bypassing manual log parsing.
+
 ## 🏗 Architecture
 * **Applications:** Java Spring Boot 3 microservices natively instrumented with Micrometer.
 * **AI Intermediary:** Node.js Express server handling webhook payloads and LLM prompting.
@@ -110,29 +119,3 @@ Port-forward Grafana and navigate to `http://localhost:3000`:
 kubectl port-forward svc/grafana 3000:80 -n monitoring
 ```
 *Go to **Explore** -> Select **Tempo** as the data source -> Query `order-service` to view the distributed W3C traces.*
-
----
-
-## 🔄 What Happens When You Restart Your PC?
-
-Kubernetes is declarative. This means when you shut down your PC, Minikube simply goes to sleep. It remembers the exact state of your namespaces, your deployments, and your Helm charts. 
-
-When you turn your PC back on, **you do not need to rebuild the Docker images or reinstall the Helm charts.** 
-
-You only need to run these three commands to wake everything up and reconnect:
-
-**1. Wake up the cluster:**
-```powershell
-minikube start
-```
-*(Wait a minute or two for all the pods to automatically spin back up into a `Running` state).*
-
-**2. Reconnect the Application Port:**
-```powershell
-kubectl port-forward svc/order-service 8080:8080 -n apps
-```
-
-**3. Reconnect Grafana:**
-```powershell
-kubectl port-forward svc/grafana 3000:80 -n monitoring
-```
